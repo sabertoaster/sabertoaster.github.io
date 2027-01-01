@@ -100,9 +100,9 @@ def parse_text(record):
     parts = []
     offset = 0
     first_line = text.partition("\n")[0]
-    heading = re.fullmatch(r"#\s+\[(.+)\]", first_line.strip())
+    heading = re.fullmatch(r"#\s+(.+)", first_line.strip())
     title = None
-    if heading and heading[1].strip():
+    if heading:
         title = heading[1].strip()
         offset = len(first_line.encode("utf-8"))
     for start, (end, replacement, tag) in sorted(spans.items()):
@@ -189,8 +189,9 @@ def stage_post(post, stage, root):
     images = download_images(embed, IMAGE_ROOT / key, stage)
     metadata = {
         "kind": "microblog",
-        "layout": None,
-        "inline": True,
+        "layout": "post" if title else None,
+        "inline": not title,
+        "related_posts": False,
         "news_day": date.date().isoformat(),
         "bluesky_uri": uri,
         "bluesky_url": post_url(uri),

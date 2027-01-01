@@ -1,0 +1,4 @@
+{% for image in include.item.images %}
+  <img class="img-fluid rounded mb-2" src="{{ image.path | relative_url | escape }}" alt="{{ image.alt | escape }}" loading="lazy">
+{% endfor %}
+<div><a href="{{ include.item.bluesky_url | escape }}">View on Bluesky</a></div>
