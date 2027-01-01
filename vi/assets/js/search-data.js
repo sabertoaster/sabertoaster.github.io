@@ -151,6 +151,11 @@ ninja.data = [{
           description: "",
           section: "News",handler: () => {
               window.location.href = "/news/2026/07/23/";
+            },},{id: "news-new-year-resolution-test",
+          title: 'New year resolution (test)',
+          description: "",
+          section: "News",handler: () => {
+              window.location.href = "/news/2027/01/bluesky-3n62offcs7k2v/";
             },},{id: "projects-known-item-search-for-video-retrieval",
           title: 'Known Item Search for Video Retrieval',
           description: "A text-to-video retrieval system developed for HCMC AI Challenge 2024",
