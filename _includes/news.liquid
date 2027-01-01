@@ -1,6 +1,18 @@
 <div class="news">
-  {% if site.news != blank %}
-    {% assign news_size = site.news | size %}
+  {% assign news = site.news | sort: 'date' | reverse %}
+  {% if include.limit %}
+    {% assign news = news | where_exp: "item", "item.kind != 'microblog'" %}
+  {% endif %}
+  {% assign news_size = news | size %}
+  {% if news_size > 0 %}
+    {% unless include.limit %}
+      <div class="news-filters" role="group" aria-label="Filter news" hidden>
+        <button type="button" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-filter="milestone" aria-pressed="false">Milestones</button>
+        <button type="button" data-filter="microblog" aria-pressed="false">Microblogs</button>
+      </div>
+      <p class="news-empty" role="status" hidden>No entries in this category.</p>
+    {% endunless %}
     <div
       class="table-responsive"
       {% if include.limit and page.announcements.scrollable and news_size > 3 %}
@@ -8,44 +20,51 @@
       {% endif %}
     >
       <table class="table table-sm table-borderless">
-        {% assign news = site.news | reverse %}
         {% if include.limit and page.announcements.limit %}
           {% assign news_limit = page.announcements.limit %}
         {% else %}
           {% assign news_limit = news_size %}
         {% endif %}
-        {% assign news_by_year = news | group_by_exp: "item", "item.date | date: '%Y'" %}
+        {% assign news_by_year = news | group_by_exp: "item", "item.news_day | default: item.date | date: '%Y'" %}
         {% assign items_displayed = 0 %}
-        
+
         {% for year_group in news_by_year %}
           {% if items_displayed >= news_limit %}
             {% break %}
           {% endif %}
-          
-          <!-- Year header row -->
-          <tr>
-            <th colspan="2" style="padding-top: 1.5rem; padding-bottom: 0.5rem; font-weight: bold; color: var(--global-theme-color);">
-              {{ year_group.name }}
-            </th>
-          </tr>
-          
-          <!-- News items for this year -->
-          {% for item in year_group.items %}
-            {% if items_displayed >= news_limit %}
-              {% break %}
-            {% endif %}
+          <tbody>
             <tr>
-              <th scope="row" style="width: 20%">{{ item.date | date: '%b %d' }}</th>
-              <td>
-                {% if item.inline %}
-                  {{ item.content | remove: '<p>' | remove: '</p>' | emojify }}
-                {% else %}
-                  <a class="news-title" href="{{ item.url | relative_url }}">{{ item.title }}</a>
-                {% endif %}
-              </td>
+              <th colspan="2" style="padding-top: 1.5rem; padding-bottom: 0.5rem; font-weight: bold; color: var(--global-theme-color);">
+                {{ year_group.name }}
+              </th>
             </tr>
-            {% assign items_displayed = items_displayed | plus: 1 %}
-          {% endfor %}
+
+            {% for item in year_group.items %}
+              {% if items_displayed >= news_limit %}
+                {% break %}
+              {% endif %}
+              <tr data-kind="{% if item.kind == 'microblog' %}microblog{% else %}milestone{% endif %}">
+                <th scope="row" style="width: 20%">{{ item.news_day | default: item.date | date: '%b %d' }}</th>
+                <td>
+                  {% if item.kind == 'microblog' %}
+                    {% if item.title != blank %}
+                      <p><strong>{{ item.title | escape }}</strong></p>
+                    {% endif %}
+                    {{ item.content }}
+                    {% for image in item.images %}
+                      <img class="img-fluid rounded mb-2" src="{{ image.path | relative_url | escape }}" alt="{{ image.alt | escape }}" loading="lazy">
+                    {% endfor %}
+                    <div><a href="{{ item.bluesky_url | escape }}">View on Bluesky</a></div>
+                  {% elsif item.inline %}
+                    {{ item.content | remove: '<p>' | remove: '</p>' | emojify }}
+                  {% else %}
+                    <a class="news-title" href="{{ item.url | relative_url }}">{{ item.title }}</a>
+                  {% endif %}
+                </td>
+              </tr>
+              {% assign items_displayed = items_displayed | plus: 1 %}
+            {% endfor %}
+          </tbody>
         {% endfor %}
       </table>
     </div>

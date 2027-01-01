@@ -11,6 +11,7 @@ nav_order: 3
 
 ---
 {% include news.liquid %}
+<script defer src="{{ '/assets/js/news.js' | relative_url | bust_file_cache }}"></script>
 
 ---
 > *"Those who cannot remember the past are condemned to repeat it."*

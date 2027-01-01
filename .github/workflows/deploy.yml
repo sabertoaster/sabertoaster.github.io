@@ -7,6 +7,8 @@ on:
       - main
     paths:
       - "assets/**"
+      - "bin/bluesky-archive.txt"
+      - "bin/sync_bluesky.py"
       - "**.bib"
       - "**.html"
       - "**.js"
@@ -34,6 +36,8 @@ on:
       - main
     paths:
       - "assets/**"
+      - "bin/bluesky-archive.txt"
+      - "bin/sync_bluesky.py"
       - "**.bib"
       - "**.html"
       - "**.js"
@@ -55,18 +59,99 @@ on:
       - "!FAQ.md"
       - "!INSTALL.md"
       - "!README.md"
+  schedule:
+    - cron: "17 * * * *"
   workflow_dispatch:
+    inputs:
+      sync_bluesky:
+        description: Import new Bluesky posts before deploying
+        type: boolean
+        default: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  sync:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.sync_bluesky && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    concurrency: bluesky-sync
+    permissions:
+      contents: write
+      pages: read
+    outputs:
+      deploy: ${{ steps.import.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Import and push new posts
+        id: import
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            python bin/sync_bluesky.py
+            if git diff --quiet -- bin/bluesky-archive.txt; then
+              # A previous run may have pushed the archive but failed to publish it.
+              archive=$(git rev-parse HEAD:bin/bluesky-archive.txt)
+              published=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq 'select(.status == "built") | .commit')
+              if [[ -n "$published" ]]; then
+                message=$(gh api "repos/$GITHUB_REPOSITORY/commits/$published" --jq '.commit.message')
+                if [[ "$message" == "Deploy site (Bluesky archive $archive)" ]]; then
+                  exit 0
+                fi
+              fi
+              echo "deploy=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git add -- bin/bluesky-archive.txt _news
+            if [[ -d assets/img/news/bluesky ]]; then
+              git add -- assets/img/news/bluesky
+            fi
+            git commit -m "Archive new Bluesky posts"
+            if git push origin HEAD:main; then
+              echo "deploy=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git fetch origin main
+            git reset --hard origin/main
+          done
+          exit 1
+
   deploy:
+    needs: sync
+    if: >-
+      always() && !cancelled() &&
+      (needs.sync.outputs.deploy == 'true' ||
+      (needs.sync.result == 'skipped' && github.event_name != 'schedule' && !inputs.sync_bluesky))
+    concurrency: deploy-${{ github.ref }}
+    permissions:
+      contents: write
+      pages: write
     # available images: https://github.com/actions/runner-images#available-images
     runs-on: ubuntu-latest
     steps:
       - name: Checkout 🛎️
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}
+      - name: Check GitHub Pages source
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq '.source.branch + ":" + .source.path')
+          if [[ "$source" != "gh-pages:/" ]]; then
+            echo "::error::Expected GitHub Pages to publish from the root of gh-pages."
+            exit 1
+          fi
+          echo "ARCHIVE=$(git rev-parse HEAD:bin/bluesky-archive.txt)" >> "$GITHUB_ENV"
       - name: Setup Ruby 💎
         uses: ruby/setup-ruby@v1
         with:
@@ -98,3 +183,22 @@ jobs:
         uses: JamesIves/github-pages-deploy-action@v4
         with:
           folder: _site
+          commit-message: Deploy site (Bluesky archive ${{ env.ARCHIVE }})
+      - name: Publish and verify GitHub Pages build
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pages="repos/$GITHUB_REPOSITORY/pages/builds"
+          revision=$(git ls-remote origin refs/heads/gh-pages | cut -f1)
+          gh api --method POST "$pages" --silent
+          for attempt in {1..60}; do
+            status=$(gh api "$pages/latest" --jq "select(.commit == \"$revision\") | .status")
+            case "$status" in
+              built) exit 0 ;;
+              errored) echo "::error::GitHub Pages build failed"; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::Timed out waiting for GitHub Pages"
+          exit 1

@@ -49,6 +49,34 @@ table.table a {
   }
 }
 
+.news {
+  .news-filters {
+    margin-bottom: 0.5rem;
+
+    button {
+      border: 1px solid var(--global-theme-color);
+      border-radius: 0.25rem;
+      background: transparent;
+      color: var(--global-theme-color);
+      padding: 0.3rem 0.6rem;
+      margin-bottom: 0.25rem;
+
+      &[aria-pressed="true"] {
+        background: var(--global-theme-color);
+        color: var(--global-bg-color);
+      }
+    }
+  }
+
+  td {
+    overflow-wrap: anywhere;
+  }
+
+  [data-kind="microblog"] img.img-fluid {
+    display: block;
+  }
+}
+
 .table-dark {
   background-color: transparent;
   &.table-bordered {
