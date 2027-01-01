@@ -126,7 +126,7 @@ Current unfinished schoolwork:
         - 50 multiple choice questions - 90 mins.
         - Only allow 1 A4 paper + calculator.
     * Computer Graphics
-        - Fill Methods (W7): [Scanline Filling](https://tuhoclaptrinh.cachhoc.net/2017/03/19/bai-8-thuat-toan-to-mau-scanline/), [Flood Filling](https://tuhoclaptrinh.cachhoc.net/2017/03/22/bai-9-thuat-toan-to-mau-loang/)
+        - Fill Methods (W7): [Scanline Filling and Flood Filling](https://iuv.edu.vn/cms/plugin_upload/download/news/1462/1082/giaotrinh-lythuyetdohoa.pdf#page=34) (sections 2.2.3 and 2.2.4)
         - Image Blending/ Compositing (W8): Blend Line into Rectangle, Blend Polygon into Rectangle, Blend Polygon into Convex Polygon.
         - Wireframes and Curve presentation (W10): [PTIT Resources](https://cuuduongthancong.com/dlf/3405939/ky-thuat-do-hoa/trinh-thi-van-anh/ktdh.pdf)
         - Viewport to window port (W10)

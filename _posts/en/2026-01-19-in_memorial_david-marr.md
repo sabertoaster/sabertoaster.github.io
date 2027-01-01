@@ -41,15 +41,7 @@ The framework was first formally introduced in their joint 1976 paper, *"From U
 2. **Algorithmic & Representational (The Method):** How is the input transformed into the output? What specific algorithm is used? (e.g., The rules of decimal arithmetic).
 3. **Implementation (The Hardware):** How is this physically realized? (e.g., Silicon chips, biological neurons, or mechanical gears).
    
- <!-- ![marr3]() -->
-<div class="row mt-3">
-    <div class="col-sm mt-3 mt-md-0">
-        {% include figure.liquid path="https://apsc450computationalneuroscience.com/wp-content/uploads/2019/01/marr3.png" class="img-fluid rounded z-depth-1" %}
-    </div>
-</div>
-<div class="caption">
-A figure from APSC450 course, William and Mary refering to different levels in Marr's analysis
-</div>
+For an example of [Marr's three levels of analysis](https://arxiv.org/pdf/2004.05107#page=1), consider how a system might represent the structure of a sentence.
 
 Marr emphasized that you cannot separate the *process* from the *representation*. A representation is simply a formal system for making certain information explicit.
 
