@@ -1,7 +1,8 @@
 ---
 layout: default
 ---
-{% assign year = page.date | date: '%Y' %}
+{% assign display_date = page.news_day | default: page.date %}
+{% assign year = display_date | date: '%Y' %}
 {% assign tags = page.tags | join: '' %}
 {% assign categories = page.categories | join: '' %}
 {% assign url_beginning = page.url | slice: 0, 6 %}
@@ -18,7 +19,7 @@ layout: default
     {% include language-switcher.liquid %}
     <h1 class="post-title">{{ page.title | escape }}</h1>
     <p class="post-meta">
-      Created on {{ page.news_day | default: page.date | date: '%B %d, %Y' }}
+      Created on {{ display_date | date: '%B %d, %Y' }}
       {% if page.author %}by {{ page.author }}{% endif %}
       {% if page.last_updated %}, last updated on {{ page.last_updated | date: '%B %d, %Y' }}{% endif %}
       {% if page.meta %}• {{ page.meta }}{% endif %}

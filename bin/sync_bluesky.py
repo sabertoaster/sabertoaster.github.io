@@ -1,4 +1,4 @@
-"""Import new #archive posts into the Jekyll news collection."""
+"""Import #inline and #page posts into the Jekyll news collection."""
 
 import html
 import json
@@ -96,18 +96,19 @@ def parse_text(record):
             else:
                 spans[start] = (end, "", match[1])
 
-    tags = []
+    tags = {tag.casefold() for _, _, tag in spans.values() if tag}
+    if not tags.intersection({"inline", "page"}):
+        return None
+
     parts = []
     offset = 0
     first_line = text.partition("\n")[0]
     heading = re.fullmatch(r"#\s+(.+)", first_line.strip())
     title = None
-    if heading:
+    if "page" in tags and heading:
         title = heading[1].strip()
         offset = len(first_line.encode("utf-8"))
     for start, (end, replacement, tag) in sorted(spans.items()):
-        if tag:
-            tags.append(tag.casefold())
         if end <= offset and title is not None:
             if tag:
                 title = title.replace(encoded[start:end].decode("utf-8"), "").strip()
@@ -117,17 +118,18 @@ def parse_text(record):
         parts.extend((safe_text(encoded[offset:start].decode("utf-8")), replacement))
         offset = end
     parts.append(safe_text(encoded[offset:].decode("utf-8")))
-    if "archive" not in tags:
-        return None
-
     lines = [line.strip() for line in "".join(parts).splitlines()]
     body = "\n".join(lines).strip()
+    if "page" in tags and not title:
+        # A page without a heading still needs a readable link on /news/.
+        first_line = body.partition("\n")[0]
+        title = html.unescape(re.sub(r"<[^>]+>", "", first_line)) or "Bluesky post"
     paragraphs = []
     for part in re.split(r"\n{2,}", body):
         if part:
             paragraph = part.replace("\n", "<br>")
             paragraphs.append(f"<p>{paragraph}</p>")
-    return title, list(dict.fromkeys(tag for tag in tags if tag != "archive")), paragraphs
+    return title, sorted(tags - {"inline", "page"}), paragraphs
 
 
 def download_images(embed, destination, stage):
